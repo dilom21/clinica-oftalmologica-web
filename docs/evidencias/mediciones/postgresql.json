@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "valor_original": {
+      "valor": "15.50"
+    },
+    "visible_paciente": false,
+    "numero_version": 1,
+    "estado": "REEMPLAZADA"
+  },
+  {
+    "id": 2,
+    "valor_original": {
+      "valor": "16.00"
+    },
+    "visible_paciente": false,
+    "numero_version": 2,
+    "estado": "VIGENTE"
+  },
+  {
+    "id": 3,
+    "valor_original": {
+      "valor": "17.25"
+    },
+    "visible_paciente": false,
+    "numero_version": 1,
+    "estado": "VIGENTE"
+  },
+  {
+    "id": 4,
+    "valor_original": {
+      "valor": "18.00"
+    },
+    "visible_paciente": false,
+    "numero_version": 1,
+    "estado": "VIGENTE"
+  }
+]

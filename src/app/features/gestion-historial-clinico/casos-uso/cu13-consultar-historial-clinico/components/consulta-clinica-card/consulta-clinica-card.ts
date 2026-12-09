@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import {
   Component,
   computed,
@@ -32,7 +33,7 @@ const SECCION_INICIAL = 'diagnosticos';
  */
 @Component({
   selector: 'app-consulta-clinica-card',
-  imports: [
+  imports: [RouterLink,
     DiagnosticoChip,
     TratamientoList,
     IndicacionList,
@@ -45,6 +46,7 @@ const SECCION_INICIAL = 'diagnosticos';
   styleUrl: './consulta-clinica-card.css',
 })
 export class ConsultaClinicaCard {
+  readonly pacienteId = input<number>(0);
   readonly registro = input.required<ConsultaConDiagnosticos>();
   readonly reintentarRegistros = output<number>();
   readonly solicitarResultadosExamenes = output<number>();

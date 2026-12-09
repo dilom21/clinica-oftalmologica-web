@@ -1,0 +1,345 @@
+<div class="layout">
+  <app-sidebar
+    [mobileOpen]="sidebarAbierto()"
+    [mostrarEmpresaMovil]="false"
+    (mobileClose)="sidebarAbierto.set(false)"
+  />
+  <main>
+    <button class="menu-movil" aria-label="Abrir menú" (click)="sidebarAbierto.set(true)">
+      Menú
+    </button>
+    <a routerLink="/historial-clinico">Volver al historial clínico</a>
+    <h1>Mediciones oftalmológicas</h1>
+    @if (contexto(); as ctx) {
+      <header class="tarjeta">
+        <h2>{{ ctx.paciente.nombres }} {{ ctx.paciente.apellidos }}</h2>
+        @if (consulta(); as c) {
+          <p>
+            Consulta #{{ c.id }} · {{ c.fecha_consulta | date: 'short' }} ·
+            {{ c.oftalmologo.nombres }} {{ c.oftalmologo.apellidos }}
+          </p>
+        }
+        <nav>
+          @if (acceso.lectura()) {
+            <a [routerLink]="['/mediciones', pacienteId]">Historial de mediciones</a>
+          }
+          @if (acceso.evolucion()) {
+            <a [routerLink]="['/mediciones', pacienteId, 'evolucion']">Evolución oftalmológica</a>
+          }
+        </nav>
+      </header>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button (click)="cargar()" [disabled]="ocupado()">Actualizar</button>
+    }
+    @if (mensaje()) {
+      <p role="status">{{ mensaje() }}</p>
+    }
+    @if (cargando()) {
+      <p role="status">Cargando mediciones…</p>
+    }
+    <section class="tarjeta">
+      <h2>
+        {{
+          vista === 'evolucion'
+            ? 'Evolución oftalmológica'
+            : vista === 'consulta'
+              ? 'Mediciones de consulta'
+              : 'Historial de mediciones'
+        }}
+      </h2>
+      <form class="filtros" (ngSubmit)="filtrar()">
+        <label
+          >Tipo<select
+            name="tipo"
+            [ngModel]="vista === 'evolucion' ? tipoGrafico : filtros.tipo"
+            (ngModelChange)="
+              vista === 'evolucion' ? (tipoGrafico = $event) : (filtros.tipo = $event)
+            "
+          >
+            @if (vista !== 'evolucion') {
+              <option [ngValue]="undefined">Todos</option>
+            }
+            <option>AGUDEZA_VISUAL</option>
+            <option>PRESION_INTRAOCULAR</option>
+            @if (vista === 'evolucion') {
+              <option>ESFERA</option>
+              <option>CILINDRO</option>
+              <option>EJE</option>
+            } @else {
+              <option>REFRACCION</option>
+            }
+          </select></label
+        >
+        <label
+          >Ojo<select name="ojo" [(ngModel)]="filtros.ojo">
+            <option [ngValue]="undefined">Ambos</option>
+            <option>OD</option>
+            <option>OI</option>
+          </select></label
+        >
+        <label
+          >Método<select name="metodo" [(ngModel)]="filtros.metodo">
+            <option [ngValue]="undefined">Todos</option>
+            @for (m of metodos; track m) {
+              <option>{{ m }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Condición<select name="condicion" [(ngModel)]="filtros.condicion">
+            <option [ngValue]="undefined">Todas</option>
+            <option>SIN_CORRECCION</option>
+            <option>CON_CORRECCION</option>
+            <option>NO_APLICA</option>
+          </select></label
+        >
+        <label
+          >Fecha inicial<input
+            type="datetime-local"
+            name="desde"
+            [(ngModel)]="filtros.desde"
+            placeholder="2026-12-01T00:00:00-04:00"
+        /></label>
+        <label
+          >Fecha final<input
+            type="datetime-local"
+            name="hasta"
+            [(ngModel)]="filtros.hasta"
+            placeholder="2026-12-31T23:59:59-04:00"
+        /></label>
+        <button>Aplicar filtros</button>
+      </form>
+      @if (vista === 'evolucion') {
+        @if (grafica(); as g) {
+          @if (g.truncado) {
+            <p role="alert">
+              Se muestran hasta {{ g.limite }} registros recientes. Reduzca el rango de fechas.
+            </p>
+          }
+          <app-grafico-evolucion [series]="g.series" />
+          @if (!g.series.length && !g.registros_no_graficables.length) {
+            <p>Sin registros para estos filtros.</p>
+          }
+          @for (r of g.registros_no_graficables; track r.medicion.id) {
+            <p>
+              {{ r.medicion.ojo }} · {{ r.medicion.fecha_medicion | date: 'short' }} ·
+              {{ valor(r.medicion) }} · {{ r.motivo }} · Consulta
+              {{ r.medicion.consulta_clinica_id }}
+            </p>
+          }
+        }
+      } @else {
+        @if (listado(); as l) {
+          <div class="tabla">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha / consulta</th>
+                  <th>Medición</th>
+                  <th>Valor original</th>
+                  <th>Contexto</th>
+                  <th>Versión</th>
+                  <th>Visibilidad</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of l.items; track m.id) {
+                  <tr>
+                    <td>
+                      {{ m.fecha_medicion | date: 'short' }}<br /><a
+                        [routerLink]="[
+                          '/mediciones',
+                          pacienteId,
+                          'consultas',
+                          m.consulta_clinica_id,
+                        ]"
+                        >Consulta #{{ m.consulta_clinica_id }}</a
+                      >
+                    </td>
+                    <td>{{ m.tipo_medicion }} · {{ m.ojo }}</td>
+                    <td>
+                      {{ valor(m) }} {{ m.unidad }}
+                      @if (m.unidad === 'SNELLEN') {
+                        <small>logMAR derivado {{ m.valor_numerico }}</small>
+                      }
+                    </td>
+                    <td>
+                      {{ m.metodo
+                      }}<small
+                        >{{ m.condicion_medicion }} · {{ m.convencion_cilindro ?? '—' }}</small
+                      >
+                    </td>
+                    <td>{{ m.numero_version }} · {{ m.estado }}</td>
+                    <td>{{ m.visible_paciente ? 'Autorizada' : 'Privada' }}</td>
+                    <td>
+                      <button (click)="verVersiones(m)">Detalle y versiones</button>
+                      @if (puedeEscribir(m)) {
+                        <button (click)="corregir(m)">Corregir</button
+                        ><button (click)="visibilidad(m)">
+                          {{ m.visible_paciente ? 'Revocar' : 'Autorizar' }}
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          @if (!l.items.length) {
+            <p>Sin registros para estos filtros.</p>
+          }
+          <p>{{ l.total }} registros · Página {{ l.page }}</p>
+          <button [disabled]="l.page <= 1 || cargando()" (click)="cambiarPagina(-1)">
+            Anterior</button
+          ><button
+            [disabled]="l.page * l.page_size >= l.total || cargando()"
+            (click)="cambiarPagina(1)"
+          >
+            Siguiente
+          </button>
+        }
+      }
+    </section>
+    @if (vista === 'consulta' && puedeEscribir()) {
+      <section class="tarjeta">
+        <h2>Registrar mediciones</h2>
+        <label
+          >Fecha de medición<input
+            type="datetime-local"
+            [(ngModel)]="fecha"
+            [disabled]="incierta || ocupado()"
+        /></label>
+        <div class="ojos">
+          @for (ojo of ['OD', 'OI']; track ojo) {
+            <div>
+              <h3>{{ ojo === 'OD' ? 'Ojo derecho (OD)' : 'Ojo izquierdo (OI)' }}</h3>
+              @for (e of borrador(); track $index) {
+                @if (e.ojo === ojo) {
+                  <p>
+                    {{ valor(e) }} {{ e.unidad }}
+                    <button [disabled]="incierta || ocupado()" (click)="retirar($index)">
+                      Retirar
+                    </button>
+                  </p>
+                }
+              }
+            </div>
+          }
+        </div>
+        <app-formulario-mediciones [bloqueado]="incierta || ocupado()" (listo)="agregar($event)" />
+        <button [disabled]="!borrador().length || ocupado()" (click)="prepararRegistro()">
+          Revisar y guardar lote
+        </button>
+      </section>
+    }
+    @if (dialogo(); as d) {
+      <div class="fondo">
+        <section role="dialog" aria-modal="true" aria-labelledby="titulo-dialogo" class="dialogo">
+          <h2 id="titulo-dialogo">
+            {{
+              d === 'registro'
+                ? 'Confirmar registro'
+                : d === 'correccion'
+                  ? 'Corregir medición'
+                  : d === 'versiones'
+                    ? 'Historial de versiones'
+                    : publicar
+                      ? 'Autorizar resultado'
+                      : 'Revocar autorización'
+            }}
+          </h2>
+          @if (d === 'registro') {
+            @for (e of borrador(); track $index) {
+              <p>{{ e.ojo }} · {{ e.tipo_medicion }} · {{ valor(e) }} {{ e.unidad }}</p>
+            }
+            <p>Las mediciones se guardarán privadas.</p>
+            <button [disabled]="ocupado()" (click)="guardar()">
+              {{
+                ocupado()
+                  ? 'Guardando…'
+                  : incierta
+                    ? 'Reintentar misma operación'
+                    : 'Confirmar registro'
+              }}
+            </button>
+          }
+          @if (seleccion(); as m) {
+            @if (d === 'correccion') {
+              <p>Versión {{ m.numero_version }} · {{ valor(m) }}</p>
+              <p>La nueva versión será privada y requerirá autorización.</p>
+              <app-formulario-mediciones
+                [original]="m"
+                [bloqueado]="incierta || ocupado()"
+                (listo)="correccion.set($event)"
+              />
+              <label
+                >Motivo de corrección<textarea
+                  [(ngModel)]="motivo"
+                  maxlength="1000"
+                  [disabled]="incierta || ocupado()"
+                ></textarea>
+              </label>
+              @if (correccion(); as e) {
+                <p>Nuevo valor {{ valor(e) }}</p>
+              }
+              <button [disabled]="ocupado() || !correccion() || !motivo.trim()" (click)="guardar()">
+                {{ incierta ? 'Reintentar misma corrección' : 'Confirmar corrección' }}
+              </button>
+            }
+            @if (d === 'visibilidad') {
+              <p>{{ m.ojo }} · {{ valor(m) }} {{ m.unidad }}</p>
+              <p>
+                Observaciones para el paciente {{ m.observaciones_paciente ?? 'Sin observaciones' }}
+              </p>
+              <p>
+                {{
+                  publicar
+                    ? 'Las observaciones profesionales permanecen privadas.'
+                    : 'El resultado dejará de aparecer en las nuevas consultas y gráficas del paciente.'
+                }}
+              </p>
+              <label>Motivo<textarea [(ngModel)]="motivo" maxlength="1000"></textarea></label>
+              <button [disabled]="ocupado() || !motivo.trim()" (click)="confirmarVisibilidad()">
+                Confirmar {{ publicar ? 'autorización' : 'revocación' }}
+              </button>
+            }
+            @if (d === 'versiones') {
+              @if (versiones(); as v) {
+                @for (r of v.items; track r.id) {
+                  <article>
+                    <h3>Versión {{ r.numero_version }} · {{ r.estado }}</h3>
+                    <p>{{ valor(r) }} · {{ r.fecha_creacion | date: 'short' }}</p>
+                    <p>
+                      Registrado por usuario {{ r.registrado_por }} ·
+                      {{ r.motivo_correccion ?? 'Registro inicial' }} ·
+                      {{ r.visible_paciente ? 'Autorizada' : 'Privada' }}
+                    </p>
+                    <p>Observaciones profesionales {{ r.observaciones_profesionales ?? '—' }}</p>
+                  </article>
+                }
+                <button
+                  [disabled]="paginaVersion <= 1"
+                  (click)="paginaVersion = paginaVersion - 1; cargarVersiones()"
+                >
+                  Versiones anteriores</button
+                ><button
+                  [disabled]="paginaVersion * 20 >= v.total"
+                  (click)="paginaVersion = paginaVersion + 1; cargarVersiones()"
+                >
+                  Más versiones
+                </button>
+              }
+            }
+          }
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+          }
+          <button [disabled]="ocupado() || incierta" (click)="cerrar()">Cerrar</button>
+        </section>
+      </div>
+    }
+  </main>
+</div>

@@ -222,6 +222,7 @@
                 @for (item of consultas(); track item.consulta.id) {
                   <app-consulta-clinica-card
                     [registro]="item"
+                    [pacienteId]="paciente.id"
                     (reintentarRegistros)="reintentarRegistros($event)"
                     (solicitarResultadosExamenes)="solicitarResultadosExamenes($event)"
                     (reintentarResultadosExamenes)="reintentarResultadosExamenes($event)"

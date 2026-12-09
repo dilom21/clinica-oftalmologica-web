@@ -30,6 +30,8 @@ export class NavegacionService {
 
   private readonly rutasFunciones: ReadonlyMap<string, string> = new Map([
     ['gestionar lista de espera', '/lista-espera'],
+    ['gestionar mediciones oftalmológicas', '/historial-clinico'],
+    ['consultar evolución oftalmológica', '/historial-clinico'],
     ['gestionar usuarios', '/usuarios'],
     ['gestionar roles y permisos', '/roles'],
     ['gestionar pacientes', '/pacientes'],

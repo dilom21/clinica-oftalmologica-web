@@ -50,6 +50,7 @@
         }
       </div>
 
+      @if(pacienteId()){<a [routerLink]="['/mediciones',pacienteId(),'consultas',item.consulta.id]">Mediciones oftalmológicas</a>}
       <button
         type="button"
         class="consulta-card__toggle"

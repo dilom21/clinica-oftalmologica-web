@@ -1,9 +1,26 @@
+import { medicionesGuard } from './core/guards/mediciones.guard';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { saasAuthGuard } from './core/guards/saas-auth.guard';
 import { listaEsperaGuard } from './core/guards/lista-espera.guard';
 
 export const routes: Routes = [
+  {
+    path: 'mediciones/:paciente/consultas/:consulta',
+    loadComponent: () => import('./features/gestion-historial-clinico/mediciones/pages/mediciones').then(m => m.Mediciones),
+    canActivate: [authGuard, medicionesGuard],
+  },
+  {
+    path: 'mediciones/:paciente/evolucion',
+    data: { evolucion: true },
+    loadComponent: () => import('./features/gestion-historial-clinico/mediciones/pages/mediciones').then(m => m.Mediciones),
+    canActivate: [authGuard, medicionesGuard],
+  },
+  {
+    path: 'mediciones/:paciente',
+    loadComponent: () => import('./features/gestion-historial-clinico/mediciones/pages/mediciones').then(m => m.Mediciones),
+    canActivate: [authGuard, medicionesGuard],
+  },
   {
     path: 'lista-espera',
     canActivate: [authGuard, listaEsperaGuard],
