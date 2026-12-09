@@ -1,4 +1,3 @@
-import { AgendaService } from '../../../agenda-citas/casos-uso/cu09-consultar-agenda-disponibilidad/services/agenda.service';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -36,8 +35,6 @@ export class Mediciones {
   readonly acceso = inject(MedicionesAcceso);
   readonly auth = inject(AuthService);
   private api = inject(MedicionesService);
-  private agenda = inject(AgendaService);
-  readonly profesionalId = signal<number | null>(null);
   private historiales = inject(HistorialClinicoService);
   private consultas = inject(ConsultaClinicaService);
   private route = inject(ActivatedRoute);
@@ -102,10 +99,8 @@ export class Mediciones {
         forkJoin({
           historial: this.historiales.obtenerHistorialClinico(this.pacienteId),
           consultas: this.consultas.listarConsultas({ paciente_id: this.pacienteId }),
-          profesionales: this.agenda.listarOftalmologos(),
         }),
         (data) => {
-          this.profesionalId.set(data.profesionales.length === 1 ? data.profesionales[0].id : null);
           this.contexto.set(data.historial);
           const consulta = data.consultas.find((c) => c.id === this.consultaId) ?? null;
           if (this.consultaId && !consulta) {
@@ -126,7 +121,6 @@ export class Mediciones {
     this.generacion++;
     this.pendientes.forEach((s) => s.unsubscribe());
     this.pendientes = [];
-    this.profesionalId.set(null);
     this.contexto.set(null);
     this.consulta.set(null);
     this.listado.set(null);
@@ -213,7 +207,7 @@ export class Mediciones {
     return (
       this.acceso.escritura() &&
       !!c?.estado &&
-      c.oftalmologo.id === this.profesionalId() &&
+      c.es_consulta_propia === true &&
       (!m || (m.consulta_clinica_id === c.id && m.estado === 'VIGENTE'))
     );
   }

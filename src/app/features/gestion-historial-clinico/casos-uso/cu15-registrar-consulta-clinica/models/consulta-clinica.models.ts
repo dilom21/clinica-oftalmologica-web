@@ -26,6 +26,7 @@ export interface ConsultaClinicaOftalmologo {
 }
 
 export interface ConsultaClinicaRespuesta {
+  es_consulta_propia?: boolean;
   id: number;
   historial_clinico_id: number;
   cita_id: number | null;

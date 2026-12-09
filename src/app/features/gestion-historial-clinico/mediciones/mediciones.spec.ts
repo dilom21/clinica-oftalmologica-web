@@ -171,7 +171,8 @@ describe('Operación incierta y sesión', () => {
         {
           provide: ConsultaClinicaService,
           useValue: {
-            listarConsultas: () => of([{ id: 1, estado: true, oftalmologo: { id: 1 } }]),
+            listarConsultas: () =>
+              of([{ id: 1, es_consulta_propia: true, estado: true, oftalmologo: { id: 1 } }]),
           },
         },
         { provide: AgendaService, useValue: { listarOftalmologos: () => of([{ id: 1 }]) } },
@@ -203,10 +204,16 @@ describe('Operación incierta y sesión', () => {
     expect(c.contexto()).toBeNull();
     expect(c.dialogo()).toBeNull();
   });
+  it('habilita la consulta propia sin consultar agenda', () => {
+    const c = TestBed.createComponent(Mediciones).componentInstance;
+    expect(c.puedeEscribir()).toBe(true);
+    expect(c.consulta()?.es_consulta_propia).toBe(true);
+  });
   it('oculta escrituras de una consulta ajena', () => {
     const c = TestBed.createComponent(Mediciones).componentInstance;
     c.consulta.set({
       ...c.consulta()!,
+      es_consulta_propia: false,
       oftalmologo: {
         id: 2,
         matricula: 'x',

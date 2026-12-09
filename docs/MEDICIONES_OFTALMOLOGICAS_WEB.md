@@ -24,11 +24,10 @@ Los scripts de integración se ejecutan exclusivamente en localhost.
 Flutter permanece en su commit anterior.
 
 La página carga el contexto existente y valida las mediciones mediante la API.
-La identidad profesional para habilitar escrituras se obtiene del listado
-existente de oftalmólogos de agenda, que el backend restringe al profesional
-autenticado. Este acceso requiere también el permiso existente de consulta
-de agenda. Las acciones sobre otra consulta quedan deshabilitadas.
-El backend aplica el perfil activo, RBAC y ámbito asistencial en cada petición.
+La propiedad de la consulta procede del indicador es_consulta_propia que la API
+calcula para el usuario autenticado. Se combina con el permiso de escritura
+de mediciones. La pantalla no consulta agenda. El backend vuelve a comprobar
+perfil, permisos y ámbito asistencial en cada operación.
 
 ## Contratos y comportamiento
 
@@ -123,3 +122,13 @@ Quedan para staging la resolución SaaS y los roles reales de cada clínica.
 
 Deben coordinarse con Salet los enlaces de CU13, rutas y nombres del menú.
 La numeración de la migración v11 continúa provisional hasta integrar el equipo.
+
+## Cierre integral
+
+Se retiró la dependencia accidental de AgendaService. El médico sintético
+conservó sus permisos clínicos y perdió el permiso de agenda durante el ensayo.
+Pudo registrar, corregir y autorizar desde la UI. Una prueba comprueba la
+consulta propia y otra mantiene la denegación de escrituras sobre consulta ajena.
+La regresión focalizada de mediciones, CU13 y lista de espera aprobó 95 pruebas.
+El build de producción pasó. Las evidencias coordinadas con Flutter se
+conservan en el repositorio móvil, docs/evidencias/mediciones-integral.
