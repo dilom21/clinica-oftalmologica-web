@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { saasAuthGuard } from './core/guards/saas-auth.guard';
+import { turnosPermissionGuard } from './features/turnos-digitales/guards/turnos-permission.guard';
+import { PERMISOS_TURNOS } from './features/turnos-digitales/models/turnos-digitales.models';
 
 export const routes: Routes = [
   {
@@ -224,6 +226,24 @@ export const routes: Routes = [
         (m) => m.GestionarCitas,
       ),
     canActivate: [authGuard],
+  },
+  {
+    path: 'turnos/pantalla',
+    loadComponent: () =>
+      import('./features/turnos-digitales/pages/pantalla-espera/pantalla-espera').then(
+        (m) => m.PantallaEspera,
+      ),
+    canActivate: [authGuard, turnosPermissionGuard],
+    data: { turnosPermission: PERMISOS_TURNOS.consultarPantalla, turnosAction: 'LECTURA' },
+  },
+  {
+    path: 'turnos',
+    loadComponent: () =>
+      import('./features/turnos-digitales/pages/gestion-turnos/gestion-turnos').then(
+        (m) => m.GestionTurnos,
+      ),
+    canActivate: [authGuard, turnosPermissionGuard],
+    data: { turnosPermission: PERMISOS_TURNOS.consultarFila, turnosAction: 'LECTURA' },
   },
   {
     path: 'historial-citas',

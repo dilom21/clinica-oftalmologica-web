@@ -126,6 +126,19 @@ describe('NavegacionService — funciones del menú', () => {
     expect(servicio.iconoDeFuncion('Función desconocida')).toBe('documento');
   });
 
+  it('mapea la fila y la pantalla a rutas propias, y oculta acciones de operación como enlaces del menú', () => {
+    expect(servicio.rutaDeFuncion('Consultar fila de atención')).toBe('/turnos');
+    expect(servicio.rutaDeFuncion('Consultar pantalla de sala de espera')).toBe('/turnos/pantalla');
+    for (const nombre of [
+      'Registrar llegada de turno',
+      'Llamar siguiente turno',
+      'Iniciar atención de turno',
+      'Cancelar turno digital',
+    ]) {
+      expect(servicio.estaOcultaEnWeb(nombre)).toBe(true);
+    }
+  });
+
   it('resuelve las funciones del CU31 sin falsos positivos', () => {
     expect(servicio.rutaDeFuncion('Gestionar pagos')).toBe('/pagos');
     expect(servicio.rutaDeFuncion('GESTIONAR PAGOS')).toBe('/pagos');

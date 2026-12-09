@@ -1,0 +1,139 @@
+<main class="turnos-page">
+  <div class="turnos-page__body">
+    <app-sidebar [mobileOpen]="sidebarMovilAbierto()" (mobileClose)="cerrarSidebar()" />
+    <div class="turnos-page__main">
+      <header class="turnos-page__topbar">
+        <button type="button" class="turnos-page__hamburger" [attr.aria-expanded]="sidebarMovilAbierto()" aria-label="Abrir menú" (click)="alternarSidebar()">☰</button>
+        <button type="button" class="turnos-page__logout" (click)="cerrarSesion()">Cerrar sesión</button>
+      </header>
+
+      <div class="turnos-page__content">
+        <header class="turnos-page__heading">
+          <div>
+            <p class="turnos-page__eyebrow">Atención presencial</p>
+            <h1>Gestión de turnos digitales</h1>
+            <p>Registro de llegadas y gestión de la fila de atención.</p>
+          </div>
+          <div class="turnos-page__main-actions">
+            @if (puedeRegistrarLlegada()) {
+              <button type="button" class="turnos-button turnos-button--primary" (click)="abrirEscaner()">Escanear o registrar QR</button>
+            }
+            @if (puedeConsultarPantalla()) {
+              <button type="button" class="turnos-button turnos-button--secondary" [disabled]="!oftalmologoId()" (click)="abrirPantalla()">Abrir sala de espera</button>
+            }
+          </div>
+        </header>
+
+        <section class="turnos-summary" aria-label="Indicadores de la fila">
+          <article class="turnos-summary__card turnos-summary__card--waiting"><span>Pacientes en espera</span><strong>{{ enEspera() }}</strong><small>Datos de la fila actual</small></article>
+          <article class="turnos-summary__card turnos-summary__card--called"><span>Pacientes llamados</span><strong>{{ llamados() }}</strong><small>Datos de la fila actual</small></article>
+          <article class="turnos-summary__card turnos-summary__card--attention"><span>Pacientes en atención</span><strong>{{ enAtencion() }}</strong><small>Datos de la fila actual</small></article>
+          <article class="turnos-summary__card turnos-summary__card--unavailable"><span>Pacientes atendidos</span><strong>—</strong><small>El contrato de /fila no devuelve el histórico</small></article>
+        </section>
+
+        <section class="turnos-filters" aria-label="Filtros de la fila">
+          <label>
+            <span>Fecha</span>
+            <input type="date" [value]="fecha()" (change)="cambiarFecha($event)" />
+          </label>
+          <label>
+            <span>Oftalmólogo</span>
+            <select [value]="oftalmologoId()" (change)="cambiarOftalmologo($event)" [disabled]="cargandoOftalmologos()">
+              <option value="">{{ cargandoOftalmologos() ? 'Cargando…' : 'Selecciona un oftalmólogo' }}</option>
+              @for (oftalmologo of oftalmologos(); track oftalmologo.id) {
+                <option [value]="oftalmologo.id">{{ oftalmologo.nombres }} {{ oftalmologo.apellidos }} · {{ oftalmologo.especialidad || 'Oftalmología' }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Estado</span>
+            <select [value]="estadoFiltro()" (change)="cambiarEstado($event)">
+              <option value="">Todos los estados disponibles</option>
+              <option value="EN_ESPERA">En espera</option>
+              <option value="LLAMADO">Llamado</option>
+              <option value="EN_ATENCION">En atención</option>
+            </select>
+          </label>
+          <div class="turnos-filters__actions">
+            <button type="button" class="turnos-button turnos-button--secondary" [disabled]="cargandoFila() || !oftalmologoId()" (click)="solicitarActualizacion()">{{ cargandoFila() ? 'Actualizando…' : 'Actualizar fila' }}</button>
+            @if (puedeLlamarSiguiente()) {
+              <button type="button" class="turnos-button turnos-button--primary" [disabled]="llamandoSiguiente() || cargandoFila() || !oftalmologoId()" (click)="llamarSiguiente()">{{ llamandoSiguiente() ? 'Llamando…' : 'Llamar siguiente' }}</button>
+            }
+          </div>
+        </section>
+
+        @if (errorOftalmologos(); as error) {
+          <div class="turnos-alert turnos-alert--error" role="alert">No se pudieron cargar los oftalmólogos: {{ error }}</div>
+        }
+        @if (errorFila(); as error) {
+          <div class="turnos-alert turnos-alert--error" role="alert">{{ error }} @if (fila().length > 0) { Se mantiene visible la última fila válida. }</div>
+        }
+        @if (mensajeOperacion(); as mensaje) {
+          <div class="turnos-alert turnos-alert--success" role="status">{{ mensaje }}</div>
+        }
+
+        <section class="turnos-table-card" aria-labelledby="turnos-table-title">
+          <div class="turnos-table-card__header">
+            <div><h2 id="turnos-table-title">Fila de atención</h2><p>{{ ultimaActualizacion() ? 'Última actualización: ' + hora(ultimaActualizacion()!.toISOString()) : 'La fila se actualiza cada 15 segundos.' }}</p></div>
+            <span class="turnos-table-card__count">{{ filasFiltradas().length }} turno(s)</span>
+          </div>
+          @if (!oftalmologoId()) {
+            <div class="turnos-empty"><strong>Selecciona un oftalmólogo</strong><p>La API consulta la fila para una fecha y un oftalmólogo concretos.</p></div>
+          } @else if (cargandoFila() && fila().length === 0) {
+            <div class="turnos-empty" role="status"><span class="turnos-spinner"></span><strong>Cargando fila de atención…</strong></div>
+          } @else if (filasFiltradas().length === 0) {
+            <div class="turnos-empty"><strong>No hay turnos para mostrar</strong><p>Prueba otro estado o actualiza la fila.</p></div>
+          } @else {
+            <div class="turnos-table-wrap">
+              <table class="turnos-table">
+                <thead><tr><th>Turno</th><th>Paciente</th><th>Oftalmólogo</th><th>Hora de llegada</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody>
+                  @for (turno of filasFiltradas(); track turno.id) {
+                    <tr>
+                      <td><strong class="turnos-table__number">{{ turno.numero === null ? '—' : 'N.º ' + turno.numero }}</strong><small>Cita {{ turno.hora_cita }}</small></td>
+                      <td>{{ turno.paciente_nombre }}</td>
+                      <td>{{ turno.oftalmologo_nombre }}</td>
+                      <td>{{ hora(turno.llegada_at) }}</td>
+                      <td><span class="turno-estado" [class]="'turno-estado ' + claseEstado(turno.estado)">{{ etiquetaEstado(turno.estado) }}</span></td>
+                      <td>
+                        <div class="turnos-table__actions">
+                          @if (turno.estado === 'LLAMADO' && puedeIniciarAtencion() && puedeRegistrarConsulta()) {
+                            <button type="button" class="turnos-button turnos-button--small turnos-button--primary" [disabled]="turnoEnCurso() !== null" (click)="iniciarAtencion(turno)">{{ turnoEnCurso() === turno.id ? 'Iniciando…' : 'Iniciar y abrir CU15' }}</button>
+                          }
+                          @if (turno.estado === 'EN_ATENCION' && puedeRegistrarConsulta()) {
+                            <button type="button" class="turnos-button turnos-button--small turnos-button--secondary" (click)="abrirConsulta(turno)">Abrir CU15</button>
+                          }
+                          @if ((turno.estado === 'EN_ESPERA' || turno.estado === 'LLAMADO') && puedeCancelar()) {
+                            <button type="button" class="turnos-button turnos-button--small turnos-button--danger" [disabled]="turnoEnCurso() !== null" (click)="pedirConfirmacionCancelacion(turno)">Cancelar</button>
+                          }
+                          @if (!(turno.estado === 'LLAMADO' && puedeIniciarAtencion() && puedeRegistrarConsulta()) && !(turno.estado === 'EN_ATENCION' && puedeRegistrarConsulta()) && !((turno.estado === 'EN_ESPERA' || turno.estado === 'LLAMADO') && puedeCancelar())) {
+                            <span class="turnos-table__no-action">Sin acciones disponibles</span>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </div>
+    </div>
+  </div>
+
+  @if (qrAbierto()) {
+    <app-qr-check-in (cerrar)="cerrarEscaner()" (registrado)="registrarLlegadaCorrecta($event)" />
+  }
+
+  @if (turnoACancelar(); as turno) {
+    <div class="turnos-confirm__backdrop" role="presentation" (click)="cerrarConfirmacionCancelacion()">
+      <section class="turnos-confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title" (click)="$event.stopPropagation()">
+        <h2 id="confirm-title">Cancelar turno</h2>
+        <p>¿Confirmas cancelar el turno n.º {{ turno.numero ?? '—' }} de {{ turno.paciente_nombre }}?</p>
+        <p class="turnos-confirm__hint">La cancelación puede cambiar el estado antes de confirmar; se validará nuevamente en el servidor.</p>
+        <div class="turnos-confirm__actions"><button type="button" class="turnos-button turnos-button--secondary" (click)="cerrarConfirmacionCancelacion()">Volver</button><button type="button" class="turnos-button turnos-button--danger" [disabled]="turnoEnCurso() !== null" (click)="confirmarCancelacion()">{{ turnoEnCurso() === turno.id ? 'Cancelando…' : 'Confirmar cancelación' }}</button></div>
+      </section>
+    </div>
+  }
+</main>

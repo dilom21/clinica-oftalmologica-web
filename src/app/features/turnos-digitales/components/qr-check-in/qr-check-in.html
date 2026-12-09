@@ -1,0 +1,65 @@
+<div class="qr-modal__backdrop" (click)="cerrarModal()" (keydown.escape)="cerrarModal()">
+  <section class="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" (click)="$event.stopPropagation()">
+    <header class="qr-modal__header">
+      <div>
+        <p class="qr-modal__eyebrow">Recepción</p>
+        <h2 id="qr-modal-title">Registrar llegada</h2>
+        <p class="qr-modal__description">Escanea el QR del paciente o ingresa el código seguro completo.</p>
+      </div>
+      <button type="button" class="qr-modal__close" aria-label="Cerrar" [disabled]="procesando()" (click)="cerrarModal()">×</button>
+    </header>
+
+    @if (error(); as mensaje) {
+      <div class="qr-modal__alert" role="alert">{{ mensaje }}</div>
+    }
+    @if (resultado(); as turno) {
+      <div class="qr-modal__success" role="status">
+        <span>Turno registrado</span>
+        <strong>N.º {{ turno.numero }}</strong>
+        <p>{{ turno.paciente_nombre }} · {{ turno.pacientes_delante }} paciente(s) delante</p>
+      </div>
+    }
+
+    <div class="qr-modal__grid">
+      <section class="qr-modal__camera" aria-label="Escáner de cámara">
+        <video #video class="qr-modal__video" [class.qr-modal__video--active]="camaraActiva()" autoplay muted playsinline></video>
+        @if (!camaraActiva()) {
+          <div class="qr-modal__camera-placeholder">
+            <span aria-hidden="true">▦</span>
+            <p>La cámara se activa únicamente cuando la solicitas.</p>
+          </div>
+        }
+        @if (camaras().length > 1) {
+          <label class="qr-modal__field">
+            Cámara
+            <select [value]="camaraSeleccionada()" (change)="cambiarCamara($event)">
+              @for (camara of camaras(); track camara.deviceId; let index = $index) {
+                <option [value]="camara.deviceId">{{ camara.label || 'Cámara ' + (index + 1) }}</option>
+              }
+            </select>
+          </label>
+        }
+        <button type="button" class="qr-modal__button qr-modal__button--primary" [disabled]="iniciandoCamara() || camaraActiva() || procesando() || resultado() !== null" (click)="activarCamara()">
+          {{ iniciandoCamara() ? 'Solicitando cámara…' : camaraActiva() ? 'Escaneando…' : 'Activar cámara' }}
+        </button>
+        <small>El acceso a cámara requiere HTTPS o localhost.</small>
+      </section>
+
+      <section class="qr-modal__manual" aria-label="Ingreso manual del QR">
+        <h3>Ingreso manual</h3>
+        <p>Usa el mismo código QR completo. No uses el número de cita ni el número de turno.</p>
+        <form (submit)="registrarCodigoManual($event)">
+          <label class="qr-modal__field" for="codigo-qr">Código seguro</label>
+          <textarea id="codigo-qr" rows="4" autocomplete="off" [value]="codigoManual()" (input)="cambiarCodigo($event)" [disabled]="procesando() || resultado() !== null"></textarea>
+          <button type="submit" class="qr-modal__button qr-modal__button--primary" [disabled]="procesando() || resultado() !== null || codigoManual().trim().length === 0">
+            {{ procesando() ? 'Validando código…' : 'Validar y registrar llegada' }}
+          </button>
+        </form>
+      </section>
+    </div>
+
+    <footer class="qr-modal__footer">
+      <button type="button" class="qr-modal__button qr-modal__button--secondary" [disabled]="procesando()" (click)="cerrarModal()">Cerrar</button>
+    </footer>
+  </section>
+</div>

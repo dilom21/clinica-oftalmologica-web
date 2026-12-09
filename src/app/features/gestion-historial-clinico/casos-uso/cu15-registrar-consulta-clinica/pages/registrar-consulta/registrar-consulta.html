@@ -76,6 +76,9 @@
             </section>
 
             <div class="consulta-exito__acciones">
+              @if (volverAFilaTurnos()) {
+                <a class="consulta-boton" routerLink="/turnos">Volver a la fila de atención</a>
+              }
               @if (puedeProgramarControl()) {
                 <a class="consulta-boton" routerLink="/programar-controles-medicos"
                   [queryParams]="{ paciente_id: pacienteId(), consulta_id: consulta.id }">Programar control</a>
@@ -98,6 +101,7 @@
                   type="search"
                   [value]="buscarTermino()"
                   (input)="onBuscar($event)"
+                  [disabled]="citaPrecargadaId() !== null"
                   placeholder="Nombre, apellido o cédula"
                 />
               </label>
@@ -106,7 +110,7 @@
                 <select
                   [value]="pacienteId()"
                   (change)="seleccionarPaciente($event)"
-                  [disabled]="cargandoPacientes() || pacientes().length === 0"
+                  [disabled]="cargandoPacientes() || pacientes().length === 0 || citaPrecargadaId() !== null"
                 >
                   <option value="">Seleccione un paciente</option>
                   @for (paciente of pacientesFiltrados(); track paciente.id) {
@@ -118,6 +122,11 @@
               </label>
             </div>
           </section>
+          @if (errorCitaTurno(); as mensaje) {
+            <div class="consulta-page__estado--error" role="alert">{{ mensaje }}</div>
+          } @else if (citaPrecargadaId() !== null && pacienteSeleccionado()) {
+            <div class="consulta-page__estado" role="status">Se cargó la cita n.º {{ citaPrecargadaId() }} desde el turno en atención.</div>
+          }
 
           @if (cargandoPacientes()) {
             <p class="consulta-page__estado" role="status">Cargando pacientes...</p>

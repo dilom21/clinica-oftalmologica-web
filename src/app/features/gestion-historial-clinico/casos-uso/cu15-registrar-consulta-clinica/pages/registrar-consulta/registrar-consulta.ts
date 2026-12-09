@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, filter, merge, of, Subscription, take } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -78,6 +78,9 @@ export class RegistrarConsulta implements OnInit {
   protected readonly analizandoIa = signal(false);
   protected readonly errorIa = signal<string | null>(null);
   protected readonly campoDictando = signal<string | null>(null);
+  protected readonly citaPrecargadaId = signal<number | null>(null);
+  protected readonly errorCitaTurno = signal<string | null>(null);
+  protected readonly volverAFilaTurnos = signal(false);
 
   protected readonly motivoMax = MOTIVO_CONSULTA_MAX_LENGTH;
   protected readonly motivoLongitud = signal(0);
@@ -110,6 +113,10 @@ export class RegistrarConsulta implements OnInit {
     if (!this.pacienteSeleccionado() || !this.historial()) {
       return false;
     }
+    const citaPrecargada = this.citaPrecargadaId();
+    if (citaPrecargada !== null && this.opcionCita() !== citaPrecargada) {
+      return false;
+    }
     return this.formularioValido();
   });
 
@@ -120,6 +127,7 @@ export class RegistrarConsulta implements OnInit {
   private readonly iaClinicaService = inject(IaClinicaService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly voice = inject(VoiceRecognitionService);
   private dictationSubscription: Subscription | null = null;
 
@@ -171,6 +179,12 @@ export class RegistrarConsulta implements OnInit {
       this.formularioValido.set(this.form.valid);
     });
 
+    this.volverAFilaTurnos.set(this.route.snapshot.queryParamMap.get('volver') === 'turnos');
+    const citaId = Number(this.route.snapshot.queryParamMap.get('cita_id'));
+    if (Number.isInteger(citaId) && citaId > 0) {
+      this.citaPrecargadaId.set(citaId);
+      this.cargarCitaDelTurno(citaId);
+    }
     this.cargarPacientes();
   }
 
@@ -292,10 +306,35 @@ export class RegistrarConsulta implements OnInit {
       )
       .subscribe((citas) => {
         if (citas) {
-          this.citas.set(citas.filter((cita) => esEstadoCitaIniciable(cita.estado)));
+          const iniciables = citas.filter((cita) => esEstadoCitaIniciable(cita.estado));
+          this.citas.set(iniciables);
+          const citaPrecargada = this.citaPrecargadaId();
+          if (citaPrecargada !== null) {
+            if (iniciables.some((cita) => cita.id === citaPrecargada)) {
+              this.opcionCita.set(citaPrecargada);
+              this.errorCitaTurno.set(null);
+            } else {
+              this.opcionCita.set('sin-cita');
+              this.errorCitaTurno.set('La cita del turno no está disponible para CU15. No se asociará una consulta a otra cita.');
+            }
+          }
         }
         this.cargandoCitas.set(false);
       });
+  }
+
+  private cargarCitaDelTurno(citaId: number): void {
+    this.errorCitaTurno.set(null);
+    this.citasService.obtenerCita(citaId).subscribe({
+      next: (cita) => {
+        if (!esEstadoCitaIniciable(cita.estado)) {
+          this.errorCitaTurno.set('La cita del turno ya no está disponible para iniciar una consulta clínica.');
+          return;
+        }
+        this.seleccionarPacientePorId(cita.paciente_id);
+      },
+      error: () => this.errorCitaTurno.set('No se pudo cargar la cita asociada al turno. Regresa a la fila y actualízala antes de continuar.'),
+    });
   }
 
   // --- Selección de cita --------------------------------------------------

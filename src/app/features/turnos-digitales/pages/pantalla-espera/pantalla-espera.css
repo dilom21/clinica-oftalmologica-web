@@ -1,0 +1,38 @@
+.espera-screen { min-height: 100dvh; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 0%, #173b60 0%, #0b1c30 55%, #071323 100%); color: #f8fbff; }
+.espera-screen__topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 3vw, 2.5rem); border-bottom: 1px solid rgb(255 255 255 / 12%); }
+.espera-screen__brand, .espera-screen__top-actions { display: flex; align-items: center; gap: .75rem; }
+.espera-screen__brand { color: #f8fbff; font-size: 1rem; font-weight: 800; }
+.espera-screen__brand-logo { display: block; width: 3.1rem; height: 2.6rem; padding: .2rem; border-radius: 9px; background: #fff; object-fit: contain; }
+.espera-screen__clock { color: #c8d8eb; font-size: .85rem; text-align: right; }
+.espera-screen__fullscreen { padding: .65rem .9rem; border: 1px solid rgb(255 255 255 / 22%); border-radius: 10px; background: rgb(255 255 255 / 8%); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.espera-screen__content { display: flex; flex: 1; flex-direction: column; align-items: center; gap: clamp(1rem, 3vh, 2.3rem); width: min(1240px, 100%); margin: 0 auto; padding: clamp(1.4rem, 4vw, 3rem); }
+.espera-screen__heading { text-align: center; }
+.espera-screen__eyebrow { margin: 0; color: #7dd3fc; font-size: .8rem; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
+.espera-screen h1 { margin: .35rem 0; color: #fff; font-size: clamp(2rem, 5vw, 3.5rem); letter-spacing: -.03em; line-height: 1.08; }
+.espera-screen__heading > p:last-child { margin: .4rem 0 0; color: #c7d7eb; font-size: clamp(1rem, 2vw, 1.35rem); font-weight: 650; }
+.espera-screen__called { display: flex; flex-direction: column; align-items: center; justify-content: center; width: min(820px, 100%); min-height: clamp(250px, 36vh, 390px); padding: 1.5rem; border: 1px solid rgb(125 211 252 / 35%); border-radius: 28px; background: linear-gradient(145deg, rgb(37 99 235 / 28%), rgb(14 116 144 / 18%)); box-shadow: 0 24px 80px rgb(0 0 0 / 25%), inset 0 1px rgb(255 255 255 / 12%); text-align: center; }
+.espera-screen__called-label { color: #bae6fd; font-size: clamp(.85rem, 1.6vw, 1.05rem); font-weight: 900; letter-spacing: .13em; text-transform: uppercase; }
+.espera-screen__called-number { margin: .2rem 0; color: #fff; font-size: clamp(8rem, 22vw, 15rem); font-weight: 900; letter-spacing: -.07em; line-height: .95; text-shadow: 0 8px 30px rgb(0 0 0 / 25%); }
+.espera-screen__called-doctor { color: #e0f2fe; font-size: clamp(1.15rem, 2.5vw, 1.65rem); font-weight: 800; }
+.espera-screen__called-time { margin-top: .4rem; color: #c7d7eb; font-size: clamp(.9rem, 1.6vw, 1.05rem); }
+.espera-screen__called-empty { margin: 2rem 0 .5rem; color: #fff; font-size: clamp(1.5rem, 4vw, 2.3rem); }
+.espera-screen__attention { width: min(1000px, 100%); }
+.espera-screen__section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+.espera-screen__section-heading h2 { margin: 0; color: #e8f4ff; font-size: clamp(1rem, 2vw, 1.35rem); }
+.espera-screen__section-heading span { color: #a9c2db; font-size: .9rem; }
+.espera-screen__number-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .7rem; }
+.espera-screen__number-card { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; border: 1px solid rgb(255 255 255 / 12%); border-radius: 16px; background: rgb(255 255 255 / 6%); }
+.espera-screen__number-card strong { color: #fff; font-size: 2rem; }
+.espera-screen__number-card span { color: #d6e7f7; font-weight: 700; }
+.espera-screen__none { margin: 0; padding: 1rem; border-radius: 14px; background: rgb(255 255 255 / 5%); color: #b9cde1; }
+.espera-screen__privacy { max-width: 850px; margin: 0; color: #9bb3ca; font-size: .85rem; text-align: center; }
+.espera-screen__footer { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .75rem 1.2rem; width: 100%; margin-top: auto; padding-top: .5rem; color: #92aac1; font-size: .78rem; }
+.espera-screen__footer button { padding: .35rem .6rem; border: 1px solid rgb(255 255 255 / 15%); border-radius: 8px; background: transparent; color: #cde6fa; font: inherit; cursor: pointer; }
+.espera-screen__error { width: min(900px, calc(100% - 2rem)); margin: 1rem auto 0; padding: .8rem 1rem; border: 1px solid #fca5a5; border-radius: 12px; background: #451a1a; color: #fee2e2; }
+.espera-setup { width: min(680px, calc(100% - 2rem)); margin: auto; padding: clamp(1.2rem, 4vw, 2rem); border: 1px solid rgb(255 255 255 / 16%); border-radius: 24px; background: rgb(255 255 255 / 6%); box-shadow: 0 24px 80px rgb(0 0 0 / 25%); }
+.espera-setup > p:not(.espera-screen__eyebrow) { color: #c7d7eb; line-height: 1.6; }
+.espera-setup__form { display: grid; gap: .9rem; margin-top: 1.2rem; }
+.espera-setup__form label { display: grid; gap: .35rem; color: #e5f3ff; font-size: .85rem; font-weight: 750; }
+.espera-setup__form input { min-height: 44px; padding: .6rem .75rem; border: 1px solid rgb(255 255 255 / 20%); border-radius: 10px; background: #0d2034; color: #fff; font: inherit; }
+.espera-setup__form button { min-height: 46px; margin-top: .4rem; border: 0; border-radius: 10px; background: #38bdf8; color: #062541; font: inherit; font-weight: 850; cursor: pointer; }
+@media (max-width: 700px) { .espera-screen__topbar { align-items: flex-start; flex-direction: column; } .espera-screen__top-actions { width: 100%; justify-content: space-between; } .espera-screen__content { gap: 1.2rem; } }

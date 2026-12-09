@@ -26,6 +26,10 @@ export class NavegacionService {
   private readonly funcionesOcultasWeb: ReadonlyArray<RegExp> = [
     /perfil\s+propio/i,
     /^gestionar\s+perfil$/i,
+    /^registrar llegada de turno$/i,
+    /^llamar siguiente turno$/i,
+    /^iniciar atención de turno$/i,
+    /^cancelar turno digital$/i,
   ];
 
   private readonly rutasFunciones: ReadonlyMap<string, string> = new Map([
@@ -85,6 +89,7 @@ export class NavegacionService {
     { icono: 'pagos', claves: ['pago'] },
     { icono: 'reportes', claves: ['reporte'] },
     { icono: 'servicios', claves: ['servicio oftalmol', 'servicios oftalmol'] },
+    { icono: 'agenda', claves: ['turno'] },
   ];
 
   /** Icono por función; el orden importa (primero las coincidencias específicas). */
@@ -121,6 +126,10 @@ export class NavegacionService {
   /** Ruta web asociada a una función del backend, o `null` si no aplica. */
   rutaDeFuncion(nombre: string): string | null {
     const clave = (nombre ?? '').toLowerCase().trim();
+    const nombreNormalizado = this.normalizarNombre(clave);
+
+    if (nombreNormalizado === 'consultar fila de atencion') return '/turnos';
+    if (nombreNormalizado === 'consultar pantalla de sala de espera') return '/turnos/pantalla';
 
     if (nombre === 'Consultar inventario y alertas') {
       return '/inventario-alertas';

@@ -1,0 +1,64 @@
+<main class="espera-screen">
+  <header class="espera-screen__topbar">
+    <a class="espera-screen__brand" routerLink="/turnos" aria-label="Clínica Oftalmológica, volver a gestión">
+      <img class="espera-screen__brand-logo" src="/images/logo/logo-clinica.png" alt="" />
+      <span>Clínica Oftalmológica</span>
+    </a>
+    <div class="espera-screen__top-actions">
+      <span class="espera-screen__clock">{{ actualizarAhora() }}</span>
+      <button type="button" class="espera-screen__fullscreen" (click)="pantallaCompleta()">Pantalla completa</button>
+    </div>
+  </header>
+
+  @if (!configurada()) {
+    <section class="espera-setup" aria-labelledby="espera-title">
+      <p class="espera-screen__eyebrow">Monitor de atención</p>
+      <h1 id="espera-title">Sala de espera</h1>
+      <p>Configura la fecha y el identificador de oftalmólogo de esta fila. Esta pantalla consulta exclusivamente el endpoint de visualización segura.</p>
+      <form class="espera-setup__form" (submit)="mostrarPantalla($event)">
+        <label>Fecha<input type="date" [value]="fecha()" (input)="cambiarFecha($event)" /></label>
+        <label>Identificador del oftalmólogo<input type="number" min="1" step="1" inputmode="numeric" [value]="oftalmologoId()" (input)="cambiarOftalmologo($event)" /></label>
+        <button type="submit">Mostrar sala de espera</button>
+      </form>
+      @if (error(); as mensaje) { <div class="espera-screen__error" role="alert">{{ mensaje }}</div> }
+    </section>
+  } @else {
+    <section class="espera-screen__content" aria-labelledby="espera-title">
+      <div class="espera-screen__heading">
+        <p class="espera-screen__eyebrow">Turnos digitales</p>
+        <h1 id="espera-title">Sala de espera</h1>
+        <p>{{ turnos().length > 0 ? turnos()[0].oftalmologo_nombre : 'Fila de atención seleccionada' }}</p>
+      </div>
+
+      @if (error(); as mensaje) { <div class="espera-screen__error" role="alert">{{ mensaje }}</div> }
+
+      <section class="espera-screen__called" aria-label="Turno llamado">
+        <span class="espera-screen__called-label">{{ turnoLlamado() ? 'Pase a consulta' : 'Próximo llamado' }}</span>
+        @if (turnoLlamado(); as turno) {
+          <strong class="espera-screen__called-number">{{ turno.numero }}</strong>
+          <span class="espera-screen__called-doctor">{{ turno.oftalmologo_nombre }}</span>
+          <span class="espera-screen__called-time">Llamado a las {{ horaLlamado(turno.llamado_at) }}</span>
+        } @else {
+          <strong class="espera-screen__called-empty">Sin turno llamado</strong>
+          <span class="espera-screen__called-time">{{ cargando() ? 'Actualizando…' : 'Por favor, espere el siguiente llamado.' }}</span>
+        }
+      </section>
+
+      <section class="espera-screen__attention" aria-labelledby="attention-title">
+        <div class="espera-screen__section-heading"><h2 id="attention-title">En atención</h2><span>{{ turnosEnAtencion().length }} turno(s)</span></div>
+        @if (turnosEnAtencion().length > 0) {
+          <div class="espera-screen__number-list">
+            @for (turno of turnosEnAtencion(); track turno.numero + '-' + turno.llamado_at) {
+              <article class="espera-screen__number-card"><strong>{{ turno.numero }}</strong><span>{{ turno.oftalmologo_nombre }}</span></article>
+            }
+          </div>
+        } @else {
+          <p class="espera-screen__none">No hay turnos en atención en este momento.</p>
+        }
+      </section>
+
+      <p class="espera-screen__privacy">La API de pantalla entrega solo números llamados o en atención. La lista de turnos en espera no está incluida en ese contrato.</p>
+      <footer class="espera-screen__footer"><span>Actualización automática cada 10 segundos</span><span>{{ ultimaActualizacion() ? 'Actualizado ' + horaLlamado(ultimaActualizacion()!.toISOString()) : 'Conectando…' }}</span><button type="button" (click)="pantallaCompleta()">Ver a pantalla completa</button></footer>
+    </section>
+  }
+</main>

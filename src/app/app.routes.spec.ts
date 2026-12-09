@@ -13,6 +13,17 @@ describe('app.routes — CU30', () => {
   });
 });
 
+describe('app.routes — turnos digitales', () => {
+  it('protege las pantallas con autenticación y permisos RBAC exactos', () => {
+    const gestion = routes.find((route) => route.path === 'turnos');
+    const pantalla = routes.find((route) => route.path === 'turnos/pantalla');
+    expect(gestion?.canActivate?.length).toBe(2);
+    expect(pantalla?.canActivate?.length).toBe(2);
+    expect(gestion?.data?.['turnosPermission']).toBe('Consultar fila de atención');
+    expect(pantalla?.data?.['turnosPermission']).toBe('Consultar pantalla de sala de espera');
+  });
+});
+
 describe('app.routes — CU28', () => {
   it('carga la implementación Austin en la única ruta /proveedores protegida', async () => {
     const rutasProveedores = routes.filter((ruta) => ruta.path === 'proveedores');
