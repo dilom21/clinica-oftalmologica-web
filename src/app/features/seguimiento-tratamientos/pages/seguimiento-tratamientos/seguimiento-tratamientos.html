@@ -1,0 +1,218 @@
+<main class="seguimiento-page">
+  <div class="seguimiento-page__body">
+    <app-sidebar [mobileOpen]="sidebarMovilAbierto()" (mobileClose)="cerrarSidebar()" />
+    <div class="seguimiento-page__main">
+      <header class="seguimiento-page__topbar">
+        <button type="button" class="seguimiento-page__hamburger" [attr.aria-expanded]="sidebarMovilAbierto()"
+                aria-label="Abrir menú" (click)="alternarSidebar()">☰</button>
+        <span>Gestión clínica</span>
+      </header>
+
+      <div class="seguimiento-page__content">
+        <header class="seguimiento-heading">
+          <div>
+            <p class="seguimiento-heading__eyebrow">Tratamientos prescritos · CU17</p>
+            <h1>Seguimiento de tratamientos</h1>
+            <p>Consulta del cumplimiento de los tratamientos prescritos.</p>
+          </div>
+          @if (puedeConfigurar()) {
+            <button type="button" class="st-button st-button--primary" (click)="abrirCrear()">＋ Configurar seguimiento</button>
+          }
+        </header>
+
+        <section class="st-filters" aria-label="Filtros de tratamientos">
+          <label class="st-filters__search">
+            <span>Buscar paciente autorizado</span>
+            <input type="search" placeholder="Nombre y apellido" [value]="busquedaPaciente()" (input)="buscar($event)" />
+          </label>
+          <label>
+            <span>Paciente</span>
+            <select [value]="pacienteId() ?? ''" (change)="seleccionarPaciente($event)">
+              <option value="">Todos los pacientes disponibles</option>
+              @for (paciente of pacientesFiltrados(); track paciente.id) {
+                <option [value]="paciente.id">{{ paciente.apellidos }}, {{ paciente.nombres }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Estado</span>
+            <select [value]="estadoFiltro()" (change)="seleccionarEstado($event)">
+              <option value="">Todos los estados</option>
+              <option value="ACTIVO">Activo</option>
+              <option value="SUSPENDIDO">Suspendido</option>
+              <option value="FINALIZADO">Finalizado</option>
+            </select>
+          </label>
+          <button type="button" class="st-button st-button--secondary" [disabled]="cargando() || cargandoElegibles()" (click)="refrescar()">
+            {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+          </button>
+        </section>
+
+        @if (aviso(); as mensaje) {
+          <div class="st-alert st-alert--success" role="status">{{ mensaje }}</div>
+        }
+        @if (error(); as mensaje) {
+          <div class="st-alert st-alert--error" role="alert">{{ mensaje }}</div>
+        }
+        @if (cargando()) {
+          <div class="st-state"><span class="st-spinner" aria-hidden="true"></span><p>Cargando seguimientos autorizados…</p></div>
+        } @else if (seguimientosFiltrados().length === 0) {
+          <section class="st-empty">
+            <span class="st-empty__icon" aria-hidden="true">◉</span>
+            <h2>No hay seguimientos para mostrar</h2>
+            <p>Los seguimientos se configuran sobre detalles de receta vigentes en CU17.</p>
+            @if (puedeConfigurar() && elegibles().length > 0) {
+              <button type="button" class="st-button st-button--primary" (click)="abrirCrear()">Configurar un seguimiento</button>
+            }
+          </section>
+        } @else {
+          <section class="st-selection" aria-label="Tratamiento seleccionado">
+            <label>
+              <span>Tratamiento</span>
+              <select [value]="seguimientoId() ?? ''" (change)="seleccionarSeguimiento($event)">
+                @for (item of seguimientosFiltrados(); track item.id) {
+                  <option [value]="item.id">{{ item.receta.detalle.medicamento }} · {{ nombrePaciente(item.paciente?.id ?? null) }}</option>
+                }
+              </select>
+            </label>
+            @if (seleccionado(); as actual) {
+              <span class="st-status" [class]="'st-status st-status--' + actual.estado.toLowerCase()">{{ actual.estado }}</span>
+              @if (puedeModificarHorarios() && actual.estado === 'ACTIVO') {
+                <button type="button" class="st-button st-button--secondary" (click)="abrirEditarHorarios()">Modificar horarios futuros</button>
+              }
+              @if (puedeCambiarEstado() && actual.estado === 'ACTIVO') {
+                <button type="button" class="st-button st-button--quiet" (click)="pedirConfirmacionEstado('SUSPENDIDO')">Suspender</button>
+                <button type="button" class="st-button st-button--danger" (click)="pedirConfirmacionEstado('FINALIZADO')">Finalizar</button>
+              }
+            }
+          </section>
+
+          @if (seleccionado(); as tratamiento) {
+            <section class="st-prescription" aria-label="Prescripción del CU17">
+              <div class="st-prescription__title">
+                <div><p class="st-eyebrow">Receta de CU17 · solo lectura</p><h2>{{ tratamiento.receta.detalle.medicamento }}</h2></div>
+                <span class="st-prescription__date">Emitida {{ formatoFecha(tratamiento.receta.fecha_emision) }}</span>
+              </div>
+              <div class="st-prescription__grid">
+                <div><span>Presentación</span><strong>{{ tratamiento.receta.detalle.presentacion || 'No especificada' }}</strong></div>
+                <div><span>Dosis</span><strong>{{ tratamiento.receta.detalle.dosis || 'No especificada' }}</strong></div>
+                <div><span>Frecuencia indicada</span><strong>{{ tratamiento.receta.detalle.frecuencia || 'No especificada' }}</strong></div>
+                <div><span>Duración indicada</span><strong>{{ tratamiento.receta.detalle.duracion || 'No especificada' }}</strong></div>
+                <div class="st-prescription__wide"><span>Indicaciones</span><strong>{{ tratamiento.receta.detalle.indicaciones || 'Sin indicaciones adicionales' }}</strong></div>
+                <div><span>Período de seguimiento</span><strong>{{ formatoFecha(tratamiento.fecha_inicio) }} – {{ formatoFecha(tratamiento.fecha_fin) }}</strong></div>
+                <div><span>Zona horaria</span><strong>{{ tratamiento.zona_horaria }}</strong></div>
+              </div>
+              <div class="st-schedule-list">
+                <h3>Horarios definidos por el oftalmólogo</h3>
+                @if (tratamiento.horarios.length) {
+                  @for (horario of tratamiento.horarios; track horario.id) {
+                    <span>{{ nombreDia(horario.dia_semana) }} · {{ horario.hora_local.slice(0, 5) }} <small>{{ formatoFecha(horario.vigencia_desde) }} a {{ formatoFecha(horario.vigencia_hasta) }}</small></span>
+                  }
+                } @else { <p>No hay horarios vigentes para mostrar.</p> }
+              </div>
+            </section>
+
+            <section class="st-filters st-filters--period" aria-label="Período de adherencia">
+              <label><span>Desde</span><input type="date" [value]="fechaDesde()" (change)="cambiarFecha(true, $event)" /></label>
+              <label><span>Hasta</span><input type="date" [value]="fechaHasta()" (change)="cambiarFecha(false, $event)" /></label>
+              <label><span>Agrupar</span><select [value]="agrupacion()" (change)="cambiarAgrupacion($event)"><option value="DIA">Por día</option><option value="SEMANA">Por semana</option></select></label>
+              <span class="st-period-hint">Máximo 366 días por consulta.</span>
+            </section>
+
+            @if (errorDatos(); as mensaje) { <div class="st-alert st-alert--error" role="alert">{{ mensaje }} Se conserva la última información válida.</div> }
+
+            <section class="st-metrics" aria-label="Indicadores de adherencia">
+              @if (cargandoDatos()) { <div class="st-metrics__loading">Actualizando datos del backend…</div> }
+              <article class="st-metric st-metric--percentage">
+                <span>Adherencia del período</span>
+                @if (porcentaje() === null) { <strong class="st-metric__empty">—</strong><small>Sin aplicaciones evaluables.</small> }
+                @else { <strong>{{ porcentaje() }}%</strong><small>No es una evaluación clínica.</small> }
+              </article>
+              <article class="st-metric st-metric--done"><span>Realizadas</span><strong>{{ adherencia()?.totales?.realizadas ?? '—' }}</strong></article>
+              <article class="st-metric st-metric--omitted"><span>Omitidas declaradas</span><strong>{{ adherencia()?.totales?.omitidas ?? '—' }}</strong></article>
+              <article class="st-metric st-metric--late"><span>Vencidas sin confirmación</span><strong>{{ adherencia()?.totales?.vencidas_sin_confirmacion ?? '—' }}</strong></article>
+              <article class="st-metric"><span>Pendientes</span><strong>{{ adherencia()?.totales?.pendientes ?? '—' }}</strong></article>
+              <article class="st-metric"><span>Futuras</span><strong>{{ adherencia()?.totales?.futuras ?? '—' }}</strong></article>
+              <article class="st-metric"><span>Anuladas</span><strong>{{ adherencia()?.totales?.anuladas ?? '—' }}</strong></article>
+              <article class="st-metric"><span>Total evaluable</span><strong>{{ adherencia() ? totalEvaluable() : '—' }}</strong></article>
+            </section>
+
+            <section class="st-chart-card" aria-labelledby="st-chart-title">
+              <div class="st-card-heading"><div><p class="st-eyebrow">Datos reales del backend</p><h2 id="st-chart-title">Evolución {{ agrupacion() === 'DIA' ? 'diaria' : 'semanal' }}</h2></div><span class="st-chart-legend"><i class="st-dot st-dot--done"></i> Realizada <i class="st-dot st-dot--omitted"></i> Omitida <i class="st-dot st-dot--late"></i> Sin confirmación</span></div>
+              @if (serieGrafico().length === 0) { <p class="st-empty-inline">No hay períodos disponibles para este rango.</p> }
+              @else {
+                <div class="st-chart-list">
+                  @for (punto of serieGrafico(); track punto.periodo_desde) {
+                    <div class="st-chart-row">
+                      <span class="st-chart-row__label">{{ formatoFecha(punto.periodo_desde) }}<small>{{ agrupacion() === 'SEMANA' ? ' – ' + formatoFecha(punto.periodo_hasta) : '' }}</small></span>
+                      <div class="st-chart-track" [style.width.%]="punto.ancho">
+                        <span class="st-chart-segment st-chart-segment--done" [style.flex]="punto.realizadasFlex"></span>
+                        <span class="st-chart-segment st-chart-segment--omitted" [style.flex]="punto.omitidasFlex"></span>
+                        <span class="st-chart-segment st-chart-segment--late" [style.flex]="punto.vencidasFlex"></span>
+                      </div>
+                      <strong class="st-chart-row__percent">{{ punto.totales.porcentaje === null ? '—' : punto.totales.porcentaje + '%' }}</strong>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            <section class="st-table-card" aria-labelledby="st-applications-title">
+              <div class="st-card-heading"><div><p class="st-eyebrow">Historial</p><h2 id="st-applications-title">Aplicaciones programadas</h2></div><span class="st-count">{{ paginaAplicaciones()?.total ?? 0 }} registros</span></div>
+              @if (!paginaAplicaciones()?.items?.length) {
+                <div class="st-empty-inline">No hay aplicaciones para el período seleccionado.</div>
+              } @else {
+                <div class="st-table-wrap"><table class="st-table"><thead><tr><th>Fecha</th><th>Hora programada</th><th>Estado</th><th>Registrado</th></tr></thead><tbody>
+                  @for (aplicacion of paginaAplicaciones()!.items; track aplicacion.id) {
+                    <tr><td>{{ formatoFecha(aplicacion.fecha_local) }}</td><td>{{ aplicacion.hora_local.slice(0, 5) }}</td><td><span class="st-status" [class]="'st-status st-status--' + aplicacion.estado.toLowerCase()">{{ etiquetaAplicacion(aplicacion.estado) }}</span></td><td>{{ fechaHoraVisible(aplicacion.registrado_en) }}</td></tr>
+                  }
+                </tbody></table></div>
+              }
+              <p class="st-privacy-note">El oftalmólogo consulta el registro del paciente; no puede modificar sus declaraciones.</p>
+            </section>
+          }
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (modoModal(); as modo) {
+    <div class="st-modal-backdrop" role="presentation">
+      <section class="st-modal" role="dialog" aria-modal="true" aria-labelledby="st-modal-title">
+        <header class="st-modal__heading"><div><p class="st-eyebrow">Configuración de tratamiento</p><h2 id="st-modal-title">{{ modo === 'crear' ? 'Activar seguimiento' : 'Modificar horarios futuros' }}</h2></div><button type="button" class="st-modal__close" aria-label="Cerrar" [disabled]="operando()" (click)="cerrarModal()">×</button></header>
+        @if (modo === 'crear') {
+          <form [formGroup]="filtros" (ngSubmit)="confirmarFormulario()">
+            <label class="st-form-field"><span>Paciente autorizado</span><select [value]="pacienteId() ?? ''" (change)="seleccionarPacienteModal($event)" required><option value="">Selecciona un paciente</option>@for (paciente of pacientes(); track paciente.id) { <option [value]="paciente.id">{{ paciente.apellidos }}, {{ paciente.nombres }}</option> }</select></label>
+            <label class="st-form-field"><span>Detalle de receta vigente · CU17</span><select formControlName="detalle_receta_id"><option [ngValue]="0">Selecciona medicamento prescrito</option>@for (item of elegiblesDelPaciente(); track item.detalle.id) { <option [ngValue]="item.detalle.id">{{ item.detalle.medicamento }} · {{ formatoFecha(item.receta.fecha_emision) }}</option> }</select></label>
+            @if (elegiblesDelPaciente().length === 0) { <p class="st-help">No hay detalles de receta elegibles para este paciente. El paciente se determina desde las recetas autorizadas del backend.</p> }
+            @if (seleccionarElegible(); as elegible) {
+              <div class="st-prescription-preview"><strong>{{ elegible.detalle.medicamento }} · {{ elegible.detalle.presentacion || 'Presentación no especificada' }}</strong><span>Dosis: {{ elegible.detalle.dosis || 'No especificada' }}</span><span>Frecuencia indicada: {{ elegible.detalle.frecuencia || 'No especificada' }}</span><span>Duración indicada: {{ elegible.detalle.duracion || 'No especificada' }}</span><span>Indicaciones: {{ elegible.detalle.indicaciones || 'Sin indicaciones adicionales' }}</span></div>
+            }
+            <div class="st-modal__dates"><label class="st-form-field"><span>Inicio</span><input type="date" formControlName="fecha_inicio" [min]="hoy()" /></label><label class="st-form-field"><span>Finalización</span><input type="date" formControlName="fecha_fin" [min]="filtros.controls.fecha_inicio.value" /></label></div>
+            @if (mensajeFecha(); as validacion) { <p class="st-validation" role="alert">{{ validacion }}</p> }
+            <p class="st-help">La frecuencia textual no genera horarios automáticamente. Configura días y horas expresamente, de acuerdo con la receta.</p>
+            <app-horarios-editor [horarios]="horariosEditor()" [deshabilitado]="operando()" (cambio)="recibirHorarios($event)" />
+            @if (aviso(); as mensaje) { <p class="st-validation" role="alert">{{ mensaje }}</p> }
+            <footer class="st-modal__actions"><button type="button" class="st-button st-button--secondary" [disabled]="operando()" (click)="cerrarModal()">Cancelar</button><button type="submit" class="st-button st-button--primary" [disabled]="operando() || pacienteId() === null || filtros.invalid || !fechaFinValida() || !horariosEditorValid() || !seleccionarElegible()">{{ operando() ? 'Activando…' : 'Activar seguimiento' }}</button></footer>
+          </form>
+        } @else {
+          <div class="st-edit-form">
+            <p class="st-warning"><strong>La receta original no cambiará.</strong> Los registros pasados se conservarán; las aplicaciones futuras afectadas serán actualizadas.</p>
+            <label class="st-form-field"><span>Vigencia desde</span><input type="date" [value]="filtros.controls.vigencia_desde.value" (input)="filtros.controls.vigencia_desde.setValue($any($event.target).value)" [min]="manana()" [max]="seleccionado()?.fecha_fin" /></label>
+            <app-horarios-editor [horarios]="horariosEditor()" [deshabilitado]="operando()" (cambio)="recibirHorarios($event)" />
+            @if (aviso(); as mensaje) { <p class="st-validation" role="alert">{{ mensaje }}</p> }
+            <footer class="st-modal__actions"><button type="button" class="st-button st-button--secondary" [disabled]="operando()" (click)="cerrarModal()">Cancelar</button><button type="button" class="st-button st-button--primary" [disabled]="operando() || !horariosEditorValid()" (click)="confirmarFormulario()">{{ operando() ? 'Guardando…' : 'Guardar horarios' }}</button></footer>
+          </div>
+        }
+      </section>
+    </div>
+  }
+
+  @if (estadoConfirmacion(); as estado) {
+    <div class="st-modal-backdrop" role="presentation"><section class="st-modal st-modal--confirm" role="alertdialog" aria-modal="true" aria-labelledby="st-state-title">
+      <h2 id="st-state-title">{{ estado === 'SUSPENDIDO' ? 'Suspender seguimiento' : 'Finalizar seguimiento' }}</h2>
+      <p>Las aplicaciones futuras pendientes dejarán de estar programadas. El historial de aplicaciones y la receta se conservarán. Esta acción no se puede revertir desde esta pantalla.</p>
+      <footer class="st-modal__actions"><button type="button" class="st-button st-button--secondary" [disabled]="operando()" (click)="cerrarConfirmacion()">Volver</button><button type="button" class="st-button st-button--danger" [disabled]="operando()" (click)="confirmarEstado()">{{ operando() ? 'Procesando…' : 'Confirmar' }}</button></footer>
+    </section></div>
+  }
+</main>

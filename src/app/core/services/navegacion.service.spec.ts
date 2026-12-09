@@ -68,6 +68,7 @@ describe('NavegacionService — funciones del menú', () => {
     expect(servicio.rutaDeFuncion('Programar controles médicos')).toBe(
       '/programar-controles-medicos',
     );
+    expect(servicio.rutaDeFuncion('Consultar adherencia de pacientes')).toBe('/seguimiento-tratamientos');
   });
 
   it('resuelve rutas por palabra clave y tolera variantes sin acento', () => {
@@ -180,5 +181,9 @@ describe('NavegacionService — funciones del menú', () => {
     expect(servicio.iconoDeModulo('Pagos')).toBe('pagos');
     expect(servicio.iconoDeFuncion('Gestionar pagos')).toBe('pagos');
     expect(servicio.iconoDeFuncion('Confirmar pagos bancarios')).toBe('pagos');
+  });
+
+  it('asigna iconografía de tratamiento al módulo de seguimiento', () => {
+    expect(servicio.iconoDeModulo('Seguimiento de Tratamientos')).toBe('tratamiento');
   });
 });

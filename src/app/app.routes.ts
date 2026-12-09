@@ -3,6 +3,8 @@ import { authGuard } from './core/guards/auth.guard';
 import { saasAuthGuard } from './core/guards/saas-auth.guard';
 import { turnosPermissionGuard } from './features/turnos-digitales/guards/turnos-permission.guard';
 import { PERMISOS_TURNOS } from './features/turnos-digitales/models/turnos-digitales.models';
+import { seguimientoPermissionGuard } from './features/seguimiento-tratamientos/guards/seguimiento-permission.guard';
+import { PERMISOS_SEGUIMIENTO } from './features/seguimiento-tratamientos/models/seguimiento-permisos';
 
 export const routes: Routes = [
   {
@@ -162,6 +164,15 @@ export const routes: Routes = [
         (m) => m.RegistrarConsulta,
       ),
     canActivate: [authGuard],
+  },
+  {
+    path: 'seguimiento-tratamientos',
+    canActivate: [authGuard, seguimientoPermissionGuard],
+    data: { seguimientoPermission: PERMISOS_SEGUIMIENTO.consultar, seguimientoAction: 'LECTURA' },
+    loadComponent: () =>
+      import('./features/seguimiento-tratamientos/pages/seguimiento-tratamientos/seguimiento-tratamientos').then(
+        (m) => m.SeguimientoTratamientosPage,
+      ),
   },
   {
     path: 'registrar-diagnostico',

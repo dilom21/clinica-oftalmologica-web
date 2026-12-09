@@ -2,6 +2,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { routes } from './app.routes';
 import { GestionProveedores } from './features/gestion-inventario-proveedores/casos-uso/casos-uso/cu25_gestionar_proveedores/gestion-proveedores';
 import { RegistrarCompras } from './features/gestion-inventario-proveedores/casos-uso/cu29-registrar-compras-proveedores/registrar-compras';
+import { seguimientoPermissionGuard } from './features/seguimiento-tratamientos/guards/seguimiento-permission.guard';
 
 describe('app.routes — CU30', () => {
   it('expone inventario y alertas con authGuard antes del comodín', () => {
@@ -91,6 +92,17 @@ describe('app.routes — CU17', () => {
     expect(ruta).toBeTruthy();
     expect(ruta?.canActivate).toContain(authGuard);
     expect(typeof ruta?.loadComponent).toBe('function');
+  });
+});
+
+describe('app.routes — seguimiento de tratamientos', () => {
+  it('protege la pantalla mediante sesión y consulta RBAC', () => {
+    const route = routes.find((item) => item.path === 'seguimiento-tratamientos');
+    expect(route?.canActivate).toContain(authGuard);
+    expect(route?.canActivate).toContain(seguimientoPermissionGuard);
+    expect(route?.data?.['seguimientoPermission']).toBe('Consultar adherencia de pacientes');
+    expect(route?.data?.['seguimientoAction']).toBe('LECTURA');
+    expect(typeof route?.loadComponent).toBe('function');
   });
 });
 

@@ -1,0 +1,13 @@
+.horario-editor { display: grid; gap: 1rem; }
+.horario-editor__bloque { border: 1px solid #dbe5ef; border-radius: 14px; padding: 1rem; background: #fbfdff; }
+.horario-editor__cabecera { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.horario-editor__hora { display: grid; gap: .4rem; font-size: .88rem; font-weight: 650; color: #334155; }
+.horario-editor input[type="time"] { min-height: 42px; border: 1px solid #cbd5e1; border-radius: 9px; padding: .5rem .7rem; font: inherit; background: white; }
+.horario-editor__quitar { border: 0; background: transparent; color: #b42318; font: inherit; font-weight: 650; cursor: pointer; padding: .6rem; }
+.horario-editor__dias { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .9rem; }
+.horario-editor__dia, .horario-editor__todos { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid #d5e1ed; border-radius: 999px; padding: .38rem .68rem; font-size: .83rem; background: white; }
+.horario-editor__dia:has(input:checked), .horario-editor__todos:has(input:checked) { border-color: #167c91; color: #0c6378; background: #e9f7f9; }
+.horario-editor__todos { margin-left: auto; }
+.horario-editor__agregar { justify-self: start; border: 1px dashed #168397; border-radius: 10px; background: white; color: #116c7e; font: inherit; font-weight: 700; padding: .7rem 1rem; cursor: pointer; }
+.horario-editor button:disabled, .horario-editor input:disabled { cursor: not-allowed; opacity: .6; }
+@media (max-width: 620px) { .horario-editor__todos { margin-left: 0; } .horario-editor__cabecera { align-items: start; } }

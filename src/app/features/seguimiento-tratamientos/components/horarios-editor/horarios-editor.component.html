@@ -1,0 +1,32 @@
+<section class="horario-editor" aria-label="Horarios de administración">
+  @for (grupo of grupos; track $index) {
+    <article class="horario-editor__bloque">
+      <div class="horario-editor__cabecera">
+        <label class="horario-editor__hora">
+          <span>Hora de administración</span>
+          <input type="time" [value]="grupo.hora_local" [disabled]="deshabilitado"
+                 (input)="actualizarHora($index, $event)" />
+        </label>
+        <button type="button" class="horario-editor__quitar" [disabled]="deshabilitado"
+                (click)="quitarHorario($index)" aria-label="Quitar horario">Quitar</button>
+      </div>
+      <div class="horario-editor__dias" role="group" aria-label="Días de la semana">
+        @for (dia of diasSemana; track dia.numero) {
+          <label class="horario-editor__dia">
+            <input type="checkbox" [checked]="grupo.dias.includes(dia.numero)"
+                   [disabled]="deshabilitado"
+                   (change)="alternarDia($index, dia.numero, $event)" />
+            <span>{{ dia.nombre }}</span>
+          </label>
+        }
+        <label class="horario-editor__todos">
+          <input type="checkbox" [checked]="tieneTodos($index)" [disabled]="deshabilitado"
+                 (change)="alternarTodos($index, $event)" />
+          <span>Todos los días</span>
+        </label>
+      </div>
+    </article>
+  }
+  <button type="button" class="horario-editor__agregar" [disabled]="deshabilitado"
+          (click)="agregarHorario()">＋ Agregar horario</button>
+</section>

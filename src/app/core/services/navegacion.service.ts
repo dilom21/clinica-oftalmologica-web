@@ -33,6 +33,7 @@ export class NavegacionService {
   ];
 
   private readonly rutasFunciones: ReadonlyMap<string, string> = new Map([
+    ['consultar adherencia de pacientes', '/seguimiento-tratamientos'],
     ['gestionar usuarios', '/usuarios'],
     ['gestionar roles y permisos', '/roles'],
     ['gestionar pacientes', '/pacientes'],
@@ -90,6 +91,7 @@ export class NavegacionService {
     { icono: 'reportes', claves: ['reporte'] },
     { icono: 'servicios', claves: ['servicio oftalmol', 'servicios oftalmol'] },
     { icono: 'agenda', claves: ['turno'] },
+    { icono: 'tratamiento', claves: ['seguimiento de tratamientos'] },
   ];
 
   /** Icono por función; el orden importa (primero las coincidencias específicas). */
