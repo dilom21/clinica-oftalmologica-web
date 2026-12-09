@@ -1,0 +1,120 @@
+dialog {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 0;
+  width: min(640px, calc(100% - 32px));
+  max-height: 85dvh;
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-lg);
+}
+dialog::backdrop {
+  background: var(--color-overlay);
+  backdrop-filter: blur(3px);
+}
+.dialogo-contenido {
+  padding: 26px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+}
+h2 {
+  margin: 4px 0 20px;
+  color: var(--color-heading);
+  font-size: 1.3rem;
+}
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.7rem;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.cerrar {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: 1.6rem;
+  padding: 0 5px;
+}
+.secundario {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+.peligro {
+  background: var(--color-danger-text);
+  border: 1px solid var(--color-danger-text);
+  color: #fff;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button:focus-visible {
+  outline: 3px solid var(--color-primary-light);
+  outline-offset: 3px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 20px 0;
+}
+dt {
+  font-size: 0.74rem;
+  color: var(--color-text-soft);
+  margin-bottom: 5px;
+}
+dd {
+  margin: 0;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.completo {
+  grid-column: 1/-1;
+}
+footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid var(--color-border-soft);
+  padding-top: 18px;
+}
+.advertencia {
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  line-height: 1.6;
+}
+.error {
+  color: var(--color-danger-text);
+}
+p {
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+@media (max-width: 480px) {
+  .dialogo-contenido {
+    padding: 18px;
+  }
+  dl {
+    grid-template-columns: 1fr;
+  }
+  footer {
+    flex-wrap: wrap;
+  }
+}

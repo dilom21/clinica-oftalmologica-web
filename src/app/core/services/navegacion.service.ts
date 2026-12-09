@@ -29,6 +29,7 @@ export class NavegacionService {
   ];
 
   private readonly rutasFunciones: ReadonlyMap<string, string> = new Map([
+    ['gestionar lista de espera', '/lista-espera'],
     ['gestionar usuarios', '/usuarios'],
     ['gestionar roles y permisos', '/roles'],
     ['gestionar pacientes', '/pacientes'],
@@ -248,6 +249,9 @@ export class NavegacionService {
 
   /** CU30 exige el módulo, nombre y lectura exactos; conserva las demás reglas web. */
   puedeMostrarFuncion(modulo: MenuModulo, funcion: MenuFuncion): boolean {
+    if (funcion.nombre === 'Gestionar lista de espera') {
+      return modulo.nombre === 'Agenda y Citas' && ['LECTURA', 'AMBAS'].includes((funcion.accion_nombre ?? '').trim().toUpperCase());
+    }
     const nombre = this.normalizarNombre(funcion.nombre ?? '');
     const nombreInventario = 'consultar inventario y alertas';
     const esInventario =

@@ -1,0 +1,397 @@
+<main class="espera-page">
+  <app-sidebar
+    [mobileOpen]="sidebarAbierto()"
+    [mostrarEmpresaMovil]="false"
+    (mobileClose)="sidebarAbierto.set(false)"
+  />
+  <div class="espera-main">
+    <header class="barra">
+      <button
+        type="button"
+        class="menu-movil"
+        aria-label="Abrir menú"
+        [attr.aria-expanded]="sidebarAbierto()"
+        (click)="sidebarAbierto.set(!sidebarAbierto())"
+      >
+        ☰
+      </button>
+      <span class="seccion">Agenda y Citas <span aria-hidden="true">/</span> Lista de espera</span>
+      <button type="button" class="boton salir" (click)="cerrarSesion()">Cerrar sesión</button>
+    </header>
+    <div class="contenido">
+      <header class="cabecera">
+        <div>
+          <p class="eyebrow">GESTIÓN DE AGENDA</p>
+          <h1>Lista de espera</h1>
+          <p class="descripcion">
+            Gestiona las solicitudes de espera, las ofertas automáticas y la recuperación de citas
+            médicas.
+          </p>
+        </div>
+        @if (acceso.lectura() && !denegado()) {
+          <div class="actualizacion">
+            <button
+              type="button"
+              class="boton primario"
+              [disabled]="cargando() || guardando()"
+              (click)="actualizar()"
+            >
+              <span aria-hidden="true">↻</span> {{ cargando() ? 'Actualizando…' : 'Actualizar' }}
+            </button>
+            <small>{{
+              ultimaActualizacion()
+                ? 'Actualizado: ' + instante(ultimaActualizacion())
+                : 'Sin actualización'
+            }}</small>
+          </div>
+        }
+      </header>
+      @if (!acceso.lectura() || denegado()) {
+        <section class="estado-grande" role="status">
+          @if (menu.cargando()) {
+            <div class="spinner" aria-hidden="true"></div>
+            <h2>Verificando permisos</h2>
+            <p>Estamos comprobando tu acceso a esta sección.</p>
+          } @else {
+            <h2>
+              {{ menu.error() ? 'No se pudieron verificar los permisos' : 'Acceso denegado' }}
+            </h2>
+            <p>
+              {{
+                error() ??
+                  'Necesitas permiso de lectura para consultar la lista de espera de esta clínica.'
+              }}
+            </p>
+            <button type="button" class="boton" (click)="reintentarPermisos()">
+              Volver a verificar
+            </button>
+          }
+        </section>
+      } @else {
+        <app-indicadores-lista-espera [datos]="indicadores()" />
+        <p class="nota-indicadores">
+          Indicadores del médico y período seleccionados. El filtro de estado se aplica únicamente a
+          la tabla.
+        </p>
+        @if (errorIndicadores()) {
+          <p class="mensaje advertencia" role="alert">
+            No se pudieron cargar los indicadores. {{ errorIndicadores() }}
+          </p>
+        }
+        @if (aviso()) {
+          <div class="mensaje" role="status">
+            {{ aviso()
+            }}<button type="button" aria-label="Cerrar mensaje" (click)="aviso.set(null)">×</button>
+          </div>
+        }
+        <section class="panel" aria-label="Administración de lista de espera">
+          <nav class="pestanas" aria-label="Secciones de lista de espera">
+            @for (tab of ['solicitudes', 'ofertas', 'reasignaciones']; track tab) {
+              <button
+                type="button"
+                [class.activa]="vista() === tab"
+                [attr.aria-current]="vista() === tab ? 'page' : null"
+                [disabled]="guardando()"
+                (click)="seleccionarVista(tab)"
+              >
+                {{
+                  tab === 'solicitudes'
+                    ? 'Solicitudes'
+                    : tab === 'ofertas'
+                      ? 'Ofertas'
+                      : 'Reasignaciones'
+                }}
+              </button>
+            }
+          </nav>
+          <form class="filtros" [formGroup]="filtros" (ngSubmit)="aplicar()">
+            <div>
+              <label for="espera-medico">Oftalmólogo</label>
+              @if (oftalmologos().length) {
+                <select id="espera-medico" formControlName="oftalmologo_id">
+                  <option value="">Todos los oftalmólogos</option>
+                  @for (medico of oftalmologos(); track medico.id) {
+                    <option [value]="medico.id">{{ medico.nombres }} {{ medico.apellidos }}</option>
+                  }
+                </select>
+              } @else {
+                <input
+                  id="espera-medico"
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="oftalmologo_id"
+                  placeholder="Identificador del médico"
+                />
+              }
+            </div>
+            @if (vista() === 'reasignaciones') {
+              <div>
+                <label for="espera-desde">Fecha de cita desde</label
+                ><input id="espera-desde" type="date" formControlName="fecha_desde" />
+              </div>
+              <div>
+                <label for="espera-hasta">Fecha de cita hasta</label
+                ><input id="espera-hasta" type="date" formControlName="fecha_hasta" />
+              </div>
+            } @else {
+              <div>
+                <label for="espera-fecha">{{
+                  vista() === 'solicitudes' ? 'Fecha preferida' : 'Fecha ofrecida'
+                }}</label
+                ><input id="espera-fecha" type="date" formControlName="fecha" />
+              </div>
+              <div>
+                <label for="espera-estado">Estado</label
+                ><select id="espera-estado" formControlName="estado">
+                  <option value="">Todos los estados</option>
+                  @for (estado of estados(); track estado) {
+                    <option [value]="estado">{{ etiqueta[estado] }}</option>
+                  }
+                </select>
+              </div>
+            }
+            <div class="acciones-filtros">
+              <button type="submit" class="boton primario" [disabled]="guardando()">
+                Aplicar filtros</button
+              ><button
+                type="button"
+                class="boton"
+                [disabled]="guardando()"
+                (click)="limpiarFiltros()"
+              >
+                Limpiar
+              </button>
+            </div>
+          </form>
+          @if (errorCatalogo()) {
+            <p class="nota">
+              El catálogo de oftalmólogos no está disponible con esta sesión. Puedes filtrar por su
+              identificador.
+            </p>
+          }
+          <div class="resumen-tabla">
+            <div>
+              <h2>
+                {{
+                  vista() === 'solicitudes'
+                    ? 'Solicitudes registradas'
+                    : vista() === 'ofertas'
+                      ? 'Ofertas automáticas'
+                      : 'Citas recuperadas'
+                }}
+              </h2>
+              <p>
+                {{ resultado()?.total ?? '—' }} registros · Pacientes identificados por su código
+              </p>
+            </div>
+            <label class="tamano"
+              >Por página
+              <select
+                aria-label="Registros por página"
+                [value]="tamano()"
+                [disabled]="guardando()"
+                (change)="seleccionarTamano($event)"
+              >
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select></label
+            >
+          </div>
+          @if (error()) {
+            <div class="mensaje error" role="alert">
+              <span>{{ error() }}</span
+              ><button type="button" class="boton" (click)="actualizar()">Reintentar</button>
+            </div>
+          }
+          @if (cargando()) {
+            <p class="carga" role="status">
+              <span class="spinner" aria-hidden="true"></span> Consultando información actualizada…
+            </p>
+          }
+          <div class="tabla-scroll" [attr.aria-busy]="cargando()">
+            <table>
+              <caption class="sr-only">
+                {{
+                  vista()
+                }}
+                de lista de espera
+              </caption>
+              @if (vista() === 'solicitudes') {
+                <thead>
+                  <tr>
+                    <th scope="col">Solicitud</th>
+                    <th scope="col">Paciente</th>
+                    <th scope="col">Oftalmólogo</th>
+                    <th scope="col">Preferencia</th>
+                    <th scope="col">Registrada</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of solicitudes(); track row.id) {
+                    <tr>
+                      <td class="identificador">#{{ row.id }}</td>
+                      <td>Paciente #{{ row.paciente_id }}</td>
+                      <td>{{ nombreMedico(row.oftalmologo_id) }}</td>
+                      <td>
+                        {{ fecha(row.fecha_preferida)
+                        }}<small
+                          >{{ row.hora_inicio_preferida.slice(0, 5) }} –
+                          {{ row.hora_fin_preferida.slice(0, 5) }}</small
+                        >
+                      </td>
+                      <td>{{ instante(row.fecha_solicitud) }}</td>
+                      <td>
+                        <span class="estado" [attr.data-estado]="row.estado">{{
+                          etiqueta[row.estado]
+                        }}</span>
+                      </td>
+                      <td>
+                        <div class="acciones">
+                          <button
+                            type="button"
+                            class="enlace"
+                            (click)="abrir(row)"
+                            [attr.aria-label]="'Ver solicitud ' + row.id"
+                          >
+                            Ver detalle
+                          </button>
+                          @if (acceso.escritura() && row.estado === 'ACTIVA') {
+                            <button
+                              type="button"
+                              class="enlace peligro"
+                              [disabled]="guardando()"
+                              (click)="abrir(row, true)"
+                              [attr.aria-label]="'Cancelar solicitud ' + row.id"
+                            >
+                              Cancelar
+                            </button>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              } @else {
+                <thead>
+                  <tr>
+                    <th scope="col">Oferta</th>
+                    <th scope="col">Paciente</th>
+                    <th scope="col">Oftalmólogo</th>
+                    <th scope="col">Cita ofrecida</th>
+                    @if (vista() === 'ofertas') {
+                      <th scope="col">Generación / vencimiento</th>
+                      <th scope="col">Estado y plazo</th>
+                    } @else {
+                      <th scope="col">Aceptación</th>
+                      <th scope="col">Cita generada</th>
+                    }
+                    <th scope="col">Detalle</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of ofertas(); track row.id) {
+                    <tr>
+                      <td class="identificador">#{{ row.id }}</td>
+                      <td>Paciente #{{ row.paciente_id }}</td>
+                      <td>{{ nombreMedico(row.oftalmologo_id) }}</td>
+                      <td>
+                        {{ fecha(row.fecha)
+                        }}<small
+                          >{{ row.hora_inicio.slice(0, 5) }} – {{ row.hora_fin.slice(0, 5) }}</small
+                        >
+                      </td>
+                      @if (vista() === 'ofertas') {
+                        <td>
+                          {{ instante(row.fecha_generacion)
+                          }}<small>Vence: {{ instante(row.fecha_expiracion) }}</small>
+                        </td>
+                        <td>
+                          <span class="estado" [attr.data-estado]="row.estado">{{
+                            etiqueta[row.estado]
+                          }}</span>
+                          @if (row.estado === 'PENDIENTE') {
+                            <small class="contador" [class.urgente]="restante(row) < 120">{{
+                              contador(row)
+                            }}</small>
+                          }
+                        </td>
+                      } @else {
+                        <td>{{ instante(row.fecha_respuesta) }}</td>
+                        <td class="identificador">
+                          {{ row.cita_generada_id ? '#' + row.cita_generada_id : '—'
+                          }}<small>Solicitud #{{ row.lista_espera_id }}</small>
+                        </td>
+                      }
+                      <td>
+                        <button
+                          type="button"
+                          class="enlace"
+                          (click)="abrir(row)"
+                          [attr.aria-label]="'Ver oferta ' + row.id"
+                        >
+                          Ver detalle
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              }
+            </table>
+          </div>
+          @if (!cargando() && !error() && resultado()?.total === 0) {
+            <div class="vacio">
+              <span aria-hidden="true">◷</span>
+              <h3>Sin resultados</h3>
+              <p>No hay registros para esta sección y los filtros seleccionados.</p>
+              <button type="button" class="boton" (click)="limpiarFiltros()">
+                Limpiar filtros
+              </button>
+            </div>
+          }
+          <footer class="paginacion">
+            <span>Página {{ pagina() }} de {{ resultado()?.total_pages || 1 }}</span>
+            <div>
+              <button
+                type="button"
+                class="boton"
+                [disabled]="pagina() <= 1 || cargando() || guardando()"
+                (click)="cambiarPagina(pagina() - 1)"
+              >
+                Anterior</button
+              ><button
+                type="button"
+                class="boton"
+                [disabled]="
+                  pagina() >= (resultado()?.total_pages || 1) || cargando() || guardando()
+                "
+                (click)="cambiarPagina(pagina() + 1)"
+              >
+                Siguiente
+              </button>
+            </div>
+          </footer>
+        </section>
+        <p class="nota pie">
+          Los horarios se presentan en hora de Bolivia. Las ofertas y sus vencimientos son
+          administrados por el servidor; únicamente el paciente puede aceptarlas o rechazarlas.
+        </p>
+      }
+    </div>
+  </div>
+</main>
+@if (detalle(); as row) {
+  <app-detalle-lista-espera
+    [registro]="row"
+    [modo]="modo()"
+    [medico]="nombreMedico(row.oftalmologo_id)"
+    [procesando]="guardando()"
+    [error]="errorOperacion()"
+    (cerrar)="cerrarDetalle()"
+    (confirmar)="confirmarCancelacion()"
+  />
+}

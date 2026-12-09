@@ -1,0 +1,134 @@
+<dialog
+  #dialogo
+  aria-labelledby="espera-dialogo-titulo"
+  (cancel)="salir($event)"
+  (click)="fondo($event)"
+>
+  @let row = registro();
+  <div class="dialogo-contenido">
+    <header>
+      <div>
+        <p class="eyebrow">{{ esSolicitud(row) ? 'Solicitud' : 'Oferta' }} #{{ row.id }}</p>
+        <h2 id="espera-dialogo-titulo">
+          {{ modo() === 'cancelar' ? 'Cancelar solicitud' : 'Detalle de lista de espera' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="cerrar"
+        aria-label="Cerrar detalle"
+        [disabled]="procesando()"
+        (click)="salir()"
+      >
+        ×
+      </button>
+    </header>
+    @if (modo() === 'cancelar') {
+      <p class="advertencia">
+        Vas a cancelar la solicitud #{{ row.id }} del paciente #{{ row.paciente_id }}. Si tiene una
+        oferta vigente, el sistema la cancelará y buscará al siguiente paciente compatible.
+      </p>
+      <p>Esta solicitud no podrá reactivarse.</p>
+    }
+    <dl>
+      <div>
+        <dt>Paciente</dt>
+        <dd>Paciente #{{ row.paciente_id }}</dd>
+      </div>
+      <div>
+        <dt>Oftalmólogo</dt>
+        <dd>{{ medico() }}</dd>
+      </div>
+      <div>
+        <dt>Estado</dt>
+        <dd>{{ etiquetas[row.estado] }}</dd>
+      </div>
+      @if (esSolicitud(row)) {
+        <div>
+          <dt>Fecha preferida</dt>
+          <dd>{{ fecha(row.fecha_preferida) }}</dd>
+        </div>
+        <div>
+          <dt>Franja preferida</dt>
+          <dd>
+            {{ row.hora_inicio_preferida.slice(0, 5) }} – {{ row.hora_fin_preferida.slice(0, 5) }}
+          </dd>
+        </div>
+        <div>
+          <dt>Registrada</dt>
+          <dd>{{ instante(row.fecha_solicitud) }}</dd>
+        </div>
+        <div>
+          <dt>Vencimiento</dt>
+          <dd>{{ instante(row.fecha_expiracion) }}</dd>
+        </div>
+        <div>
+          <dt>Última modificación</dt>
+          <dd>{{ instante(row.fecha_actualizacion) }}</dd>
+        </div>
+        @if (row.motivo) {
+          <div class="completo">
+            <dt>Motivo de la solicitud</dt>
+            <dd>{{ row.motivo }}</dd>
+          </div>
+        }
+      } @else {
+        <div>
+          <dt>Fecha ofrecida</dt>
+          <dd>{{ fecha(row.fecha) }}</dd>
+        </div>
+        <div>
+          <dt>Horario</dt>
+          <dd>{{ row.hora_inicio.slice(0, 5) }} – {{ row.hora_fin.slice(0, 5) }}</dd>
+        </div>
+        <div>
+          <dt>Generación</dt>
+          <dd>{{ instante(row.fecha_generacion) }}</dd>
+        </div>
+        <div>
+          <dt>Vencimiento</dt>
+          <dd>{{ instante(row.fecha_expiracion) }}</dd>
+        </div>
+        <div>
+          <dt>Respuesta</dt>
+          <dd>{{ instante(row.fecha_respuesta) }}</dd>
+        </div>
+        <div>
+          <dt>Cierre</dt>
+          <dd>{{ instante(row.fecha_cierre) }}</dd>
+        </div>
+        <div>
+          <dt>Solicitud</dt>
+          <dd>#{{ row.lista_espera_id }}</dd>
+        </div>
+        <div>
+          <dt>Vacante</dt>
+          <dd>#{{ row.vacante_cita_id }}</dd>
+        </div>
+        <div>
+          <dt>Cita generada</dt>
+          <dd>{{ row.cita_generada_id ? '#' + row.cita_generada_id : '—' }}</dd>
+        </div>
+      }
+    </dl>
+    @if (error()) {
+      <p role="alert" class="error">{{ error() }}</p>
+    }
+    <footer>
+      <button
+        autofocus
+        type="button"
+        class="secundario"
+        [disabled]="procesando()"
+        (click)="salir()"
+      >
+        {{ modo() === 'cancelar' ? 'Volver' : 'Cerrar' }}
+      </button>
+      @if (modo() === 'cancelar') {
+        <button type="button" class="peligro" [disabled]="procesando()" (click)="confirmar.emit()">
+          {{ procesando() ? 'Cancelando…' : 'Confirmar cancelación' }}
+        </button>
+      }
+    </footer>
+  </div>
+</dialog>

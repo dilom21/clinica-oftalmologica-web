@@ -1,8 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { saasAuthGuard } from './core/guards/saas-auth.guard';
+import { listaEsperaGuard } from './core/guards/lista-espera.guard';
 
 export const routes: Routes = [
+  {
+    path: 'lista-espera',
+    canActivate: [authGuard, listaEsperaGuard],
+    loadComponent: () => import('./features/agenda-citas/lista-espera/pages/lista-espera/lista-espera').then(m => m.ListaEspera),
+  },
   {
     path: 'saas/login',
     loadComponent: () =>
